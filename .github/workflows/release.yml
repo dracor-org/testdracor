@@ -14,8 +14,9 @@ name: Release
 # - Some TEI files come from corpora that do not fully comply with the DraCor
 #   schema, and are kept so to test the DraCor API with them. A release
 #   therefore requires the files to be valid TEI (TEI-All) with unique IDs,
-#   while violations of the DraCor schema are only reported as warnings. Once the files comply
-#   with the DraCor schema, switch back to the validation of the template.
+#   while violations of the DraCor schema are only reported as warnings. Once 
+#   the files comply with the DraCor schema, switch back to the validation of
+#   the template.
 
 on:
   workflow_dispatch:
@@ -51,11 +52,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Validation only depends on the TEI files and the version of
+      # Validation only depends on the TEI files, corpus.xml and the version of
       # dracor-validate-action, so a successful validation of all files is
-      # remembered in the Actions cache. The key differs from the one of the
-      # template, since the validation is less strict; increase v1 when the
-      # validation options change.
+      # remembered in the Actions cache. release.yml and validation.yml must
+      # use the same key; increase vN when the validation options change.
       - name: Compute validation key
         id: tei
         run: |
@@ -63,7 +63,7 @@ jobs:
           test -n "$sha" || { echo "::error::dracor-validate-action SHA not found"; exit 1; }
           # hashFiles only covers the contents, so add the file names
           names=$(printf '%s\n' tei/*.xml | sha256sum | cut -c1-16)
-          echo "key=tei-all-valid-v1-$sha-$names-${{ hashFiles('tei/*.xml') }}" >> "$GITHUB_OUTPUT"
+          echo "key=tei-valid-v2-$sha-$names-${{ hashFiles('tei/*.xml', 'corpus.xml') }}" >> "$GITHUB_OUTPUT"
 
       - name: Check for previous validation
         id: validated
@@ -79,7 +79,7 @@ jobs:
 
       - name: Validate against TEI-All schema
         if: steps.validated.outputs.cache-hit != 'true'
-        uses: dracor-org/dracor-validate-action@1d11bafd619aa2fc7995c0c15622cead1dc5879d # v3.1.1
+        uses: dracor-org/dracor-validate-action@01552bfc756c1139ecc31b9d299bf44686e1cb9c # 3.2.0
         with:
           files: tei/*.xml
           # here rather than below, where warn-only would also ignore duplicates
@@ -87,11 +87,14 @@ jobs:
 
       - name: Validate against DraCor schema
         if: steps.validated.outputs.cache-hit != 'true'
-        uses: dracor-org/dracor-validate-action@1d11bafd619aa2fc7995c0c15622cead1dc5879d # v3.1.1
+        uses: dracor-org/dracor-validate-action@01552bfc756c1139ecc31b9d299bf44686e1cb9c # 3.2.0
         with:
-          files: tei/*.xml
+          files: |
+            tei/*.xml
+            corpus.xml
           schema: dracor
           warn-only: yes
+          unique-ids: tei/*.xml
 
       - name: Remember successful validation
         if: steps.validated.outputs.cache-hit != 'true'
