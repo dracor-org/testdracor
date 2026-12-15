@@ -14,7 +14,7 @@ name: Release
 # - Some TEI files come from corpora that do not fully comply with the DraCor
 #   schema, and are kept so to test the DraCor API with them. A release
 #   therefore requires the files to be valid TEI (TEI-All) with unique IDs,
-#   while violations of the DraCor schema are only reported as warnings. Once 
+#   while violations of the DraCor schema are only reported as warnings. Once
 #   the files comply with the DraCor schema, switch back to the validation of
 #   the template.
 
@@ -55,7 +55,8 @@ jobs:
       # Validation only depends on the TEI files, corpus.xml and the version of
       # dracor-validate-action, so a successful validation of all files is
       # remembered in the Actions cache. release.yml and validation.yml must
-      # use the same key; increase vN when the validation options change.
+      # use the same key and validate in the same way; increase vN when the
+      # validation options change.
       - name: Compute validation key
         id: tei
         run: |
@@ -94,7 +95,6 @@ jobs:
             corpus.xml
           schema: dracor
           warn-only: yes
-          unique-ids: tei/*.xml
 
       - name: Remember successful validation
         if: steps.validated.outputs.cache-hit != 'true'
